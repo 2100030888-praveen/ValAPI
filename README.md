@@ -43,8 +43,7 @@ http://localhost:4000
 3. When a score changes via `POST /api/scores/update`, the project calls:
    - `valkey.invalidate('leaderboard')`
    - This clears the cached leaderboard namespace so the next leaderboard query fetches fresh data.
-4. `GET /api/leaderboard/session` demonstrates using cached leaderboard data while
-   filtering results to only the active session players.
+4. `GET /api/leaderboard/session` demonstrates using cached leaderboard data while filtering results to only the active session players.
 
 ## Notes
 
