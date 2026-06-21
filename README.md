@@ -1,5 +1,3 @@
-Project live at: https://multiplayer-game-socket-io.onrender.com/
-
 ## Running the game backend
 
 1. Open a terminal in `Multiplayer-Game-Socket-Io`
