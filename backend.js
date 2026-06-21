@@ -44,11 +44,9 @@ app.get('/api/leaderboard', async (req, res) => {
 
 app.get('/api/leaderboard/session', async (req, res) => {
   try {
-    const leaderboard = await getLeaderboard()
-    const sessionIds = new Set(Object.keys(backEndPlayers))
-    const sessionNames = leaderboard
-      .filter((entry) => sessionIds.has(entry.playerId))
-      .map((entry) => entry.username)
+    const sessionNames = Object.values(backEndPlayers)
+      .map((player) => player.username)
+      .filter((name) => name)
     return res.json({ sessionNames })
   } catch (err) {
     return res.status(500).json({ error: 'Unable to fetch session leaderboard names' })

@@ -57,14 +57,19 @@ function renderSessionNames(sessionNames) {
 async function fetchSessionNamesViaApi() {
   try {
     const response = await axios.get('/api/leaderboard/session')
-    if (response.status === 200 && Array.isArray(response.data?.sessionNames)) {
-      renderSessionNames(response.data.sessionNames)
-      return response.data.sessionNames
+    console.log('Session API response:', response.data)
+    const sessionNames = response.data?.sessionNames
+    if (Array.isArray(sessionNames)) {
+      renderSessionNames(sessionNames)
+      return sessionNames
+    } else {
+      console.warn('sessionNames is not an array:', sessionNames)
+      renderSessionNames([])
     }
   } catch (error) {
-    console.warn('Session leaderboard API error', error)
+    console.error('Session leaderboard API error:', error)
+    renderSessionNames([])
   }
-  renderSessionNames([])
   return []
 }
 
@@ -82,7 +87,12 @@ async function syncScoreViaApi(player) {
 
 socket.on('leaderboard', (leaderboard) => {
   renderExternalLeaderboard(leaderboard)
-  fetchSessionNamesViaApi()
+  fetchSessionNamesViaApi().catch(() => {})
+})
+
+// Fetch session names on initial connect
+socket.on('connect', () => {
+  fetchSessionNamesViaApi().catch(() => {})
 })
 
 socket.on('updateProjectiles', (backEndProjectiles) => {
