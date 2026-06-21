@@ -1,0 +1,7 @@
+services:
+  valkey:
+    image: valkey/valkey:8.0
+    container_name: territory-valkey
+    ports:
+      - "6379:6379"
+    command: valkey-server --save '' --appendonly no

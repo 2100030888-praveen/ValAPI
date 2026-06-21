@@ -1,0 +1,14 @@
+{
+  "name": "territory-rush-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node src/index.js",
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0",
+    "valkey": "^5.0.0"
+  }
+}

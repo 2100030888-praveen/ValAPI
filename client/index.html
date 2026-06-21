@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Territory Rush</title>
+  <style>
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: white;
+      font-family: sans-serif;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      gap: 12px;
+    }
+
+    .game-panel {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    canvas {
+      background: #111827;
+      border: 1px solid #334155;
+    }
+
+    #leaderboard {
+      width: 240px;
+      background: #0b1120;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 620px;
+    }
+
+    #leaderboard h3 {
+      margin: 0 0 10px;
+      font-size: 16px;
+    }
+
+    #leaderboard ol {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    #leaderboard li {
+      margin: 6px 0;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h2>Territory Rush</h2>
+    <div class="game-panel">
+      <canvas id="gameCanvas" width="980" height="620"></canvas>
+      <section id="leaderboard">
+        <h3>Leaderboard</h3>
+        <ol id="leaderboardList"></ol>
+      </section>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
