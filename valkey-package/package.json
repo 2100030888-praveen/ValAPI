@@ -1,0 +1,7 @@
+{
+  "name": "valkey",
+  "version": "1.0.0",
+  "description": "Local valkey-compatible cache package for leaderboard caching",
+  "main": "index.js",
+  "license": "MIT"
+}

@@ -4,6 +4,7 @@ const c = canvas.getContext('2d')
 const socket = io()
 
 const scoreEl = document.querySelector('#scoreEl')
+const scoreByPlayer = {}
 
 const devicePixelRatio = window.devicePixelRatio || 1
 
@@ -17,6 +18,72 @@ const y = canvas.height / 2
 
 const frontEndPlayers = {}
 const frontEndProjectiles = {}
+
+function renderExternalLeaderboard(leaderboard) {
+  const leaderboardDiv = document.querySelector('#playerLabels')
+  if (!leaderboardDiv) return
+
+  leaderboardDiv.innerHTML = ''
+  leaderboard.forEach((player) => {
+    const entry = document.createElement('div')
+    entry.textContent = `${player.username}: ${player.score}`
+    leaderboardDiv.appendChild(entry)
+  })
+}
+
+async function fetchLeaderboardViaApi() {
+  try {
+    const response = await axios.get('/api/leaderboard')
+    if (response.status === 200 && response.data?.leaderboard) {
+      renderExternalLeaderboard(response.data.leaderboard)
+    }
+  } catch (error) {
+    console.warn('Leaderboard API error', error)
+  }
+}
+
+function renderSessionNames(sessionNames) {
+  const sessionNamesDiv = document.querySelector('#sessionNames')
+  if (!sessionNamesDiv) return
+
+  if (!sessionNames || sessionNames.length === 0) {
+    sessionNamesDiv.textContent = '(none)'
+    return
+  }
+
+  sessionNamesDiv.textContent = sessionNames.join(', ')
+}
+
+async function fetchSessionNamesViaApi() {
+  try {
+    const response = await axios.get('/api/leaderboard/session')
+    if (response.status === 200 && Array.isArray(response.data?.sessionNames)) {
+      renderSessionNames(response.data.sessionNames)
+      return response.data.sessionNames
+    }
+  } catch (error) {
+    console.warn('Session leaderboard API error', error)
+  }
+  renderSessionNames([])
+  return []
+}
+
+async function syncScoreViaApi(player) {
+  try {
+    await axios.post('/api/scores/update', {
+      playerId: socket.id,
+      username: player.username,
+      score: Number(player.score)
+    })
+  } catch (error) {
+    console.warn('Score update API error', error)
+  }
+}
+
+socket.on('leaderboard', (leaderboard) => {
+  renderExternalLeaderboard(leaderboard)
+  fetchSessionNamesViaApi()
+})
 
 socket.on('updateProjectiles', (backEndProjectiles) => {
   for (const id in backEndProjectiles) {
@@ -55,78 +122,45 @@ socket.on('updatePlayers', (backEndPlayers) => {
         color: backEndPlayer.color,
         username: backEndPlayer.username
       })
+    }
 
-      document.querySelector(
-        '#playerLabels'
-      ).innerHTML += `<div data-id="${id}" data-score="${backEndPlayer.score}">${backEndPlayer.username}: ${backEndPlayer.score}</div>`
-    } else {
+    const previousScore = scoreByPlayer[id] ?? 0
+    if (id === socket.id && backEndPlayer.score > previousScore) {
+      syncScoreViaApi(backEndPlayer)
+        .then(() => Promise.all([fetchLeaderboardViaApi(), fetchSessionNamesViaApi()]))
+        .catch(() => {})
+    }
 
-      document.querySelector(
-        `div[data-id="${id}"]`
-      ).innerHTML = `${backEndPlayer.username}: ${backEndPlayer.score}`
+    scoreByPlayer[id] = backEndPlayer.score
 
-      document
-        .querySelector(`div[data-id="${id}"]`)
-        .setAttribute('data-score', backEndPlayer.score)
+    frontEndPlayers[id].target = {
+      x: backEndPlayer.x,
+      y: backEndPlayer.y
+    }
 
-      // sorts the players divs
-      const parentDiv = document.querySelector('#playerLabels')
-      const childDivs = Array.from(parentDiv.querySelectorAll('div'))
+    if (id === socket.id) {
+      document.querySelector('#playerLives').innerHTML = `Lives Remaining: ${backEndPlayer.lives} ♥`
 
-      childDivs.sort((a, b) => {
-        const scoreA = Number(a.getAttribute('data-score'))
-        const scoreB = Number(b.getAttribute('data-score'))
-
-        return scoreB - scoreA
+      const lastBackendInputIndex = playerInputs.findIndex((input) => {
+        return backEndPlayer.sequenceNumber === input.sequenceNumber
       })
 
-      // removes old elements
-      childDivs.forEach((div) => {
-        parentDiv.removeChild(div)
+      if (lastBackendInputIndex > -1)
+        playerInputs.splice(0, lastBackendInputIndex + 1)
+
+      playerInputs.forEach((input) => {
+        frontEndPlayers[id].target.x += input.dx
+        frontEndPlayers[id].target.y += input.dy
       })
-
-      // adds sorted elements
-      childDivs.forEach((div) => {
-        parentDiv.appendChild(div)
-      })
-
-      frontEndPlayers[id].target = {
-        x: backEndPlayer.x,
-        y: backEndPlayer.y
-      }
-
-      if (id === socket.id) {
-        // if a player already exists
-        document.querySelector('#playerLives'
-        ).innerHTML = `Lives Remaining: ${backEndPlayer.lives} ♥`
-
-        const lastBackendInputIndex = playerInputs.findIndex((input) => {
-          return backEndPlayer.sequenceNumber === input.sequenceNumber
-        })
-
-        if (lastBackendInputIndex > -1)
-          playerInputs.splice(0, lastBackendInputIndex + 1)
-
-        playerInputs.forEach((input) => {
-          frontEndPlayers[id].target.x += input.dx
-          frontEndPlayers[id].target.y += input.dy
-        })
-      }
-
     }
   }
 
-  // this is where we delete frontend players
   for (const id in frontEndPlayers) {
     if (!backEndPlayers[id]) {
-      const divToDelete = document.querySelector(`div[data-id="${id}"]`)
-      divToDelete.parentNode.removeChild(divToDelete)
-
       if (id === socket.id) {
         document.querySelector('#usernameForm').style.display = 'block'
       }
-      document.querySelector('#playerLives'
-      ).innerHTML = `Lives Remaining: 0 ♥`
+      document.querySelector('#playerLives').innerHTML = `Lives Remaining: 0 ♥`
       delete frontEndPlayers[id]
     }
   }

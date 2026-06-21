@@ -1,6 +1,12 @@
 {
+  "name": "multiplayer-game-socket-io",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node backend.js"
+  },
   "dependencies": {
     "express": "4.18.2",
-    "socket.io": "4.6.1"
+    "socket.io": "4.6.1",
+    "valkey": "file:./valkey-package"
   }
 }
